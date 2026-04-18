@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Grade Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --glass-bg: rgba(255,255,255,0.04); --glass-bg-hover: rgba(255,255,255,0.07);
+    --glass-border: rgba(255,255,255,0.10); --glass-border-hover: rgba(255,255,255,0.20);
+    --accent: #7c6dfa; --accent-soft: rgba(124,109,250,0.18); --accent-glow: rgba(124,109,250,0.35);
+    --success: #34d399; --danger: #f87171;
+    --text-primary: rgba(255,255,255,0.92); --text-secondary: rgba(255,255,255,0.50);
+    --text-muted: rgba(255,255,255,0.28); --page-bg: #080a12;
+  }
+  body { font-family: 'Cairo', sans-serif; background: var(--page-bg); color: var(--text-primary); min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 60% 50% at 20% 20%, rgba(124,109,250,0.12) 0%, transparent 70%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(52,211,153,0.07) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+  body::after { content: ''; position: fixed; inset: 0; opacity: 0.025; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); pointer-events: none; z-index: 0; }
+  .container { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 48px 24px 80px; }
+  .header { text-align: center; margin-bottom: 48px; animation: fadeDown 0.7s ease both; }
+  .header-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); border: 1px solid rgba(124,109,250,0.25); border-radius: 20px; padding: 5px 14px; font-size: 12px; color: #a89ffd; letter-spacing: 0.06em; margin-bottom: 20px; backdrop-filter: blur(8px); }
+  .header-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #7c6dfa; animation: pulse 2s ease-in-out infinite; }
+  .header h1 { font-size: clamp(26px, 5vw, 38px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(180,170,255,0.9) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 10px; }
+  .header p { color: var(--text-secondary); font-size: 15px; font-weight: 300; }
+  .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; animation: fadeUp 0.7s 0.1s ease both; }
+  .stat-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 16px; text-align: center; backdrop-filter: blur(20px); transition: border-color 0.2s, background 0.2s; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent); }
+  .stat-card:hover { background: var(--glass-bg-hover); border-color: var(--glass-border-hover); }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--text-primary); line-height: 1; margin-bottom: 4px; }
+  .stat-value.accent { color: #a89ffd; } .stat-value.success { color: var(--success); }
+  .stat-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .add-btn-wrapper { margin-bottom: 28px; animation: fadeUp 0.7s 0.15s ease both; }
+  .add-btn { width: 100%; padding: 15px 24px; background: linear-gradient(135deg, rgba(124,109,250,0.20) 0%, rgba(99,102,241,0.12) 100%); border: 1px solid rgba(124,109,250,0.30); border-radius: 16px; color: #c4beff; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; backdrop-filter: blur(20px); transition: all 0.25s ease; position: relative; overflow: hidden; }
+  .add-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.07) 0%, transparent 60%); pointer-events: none; }
+  .add-btn:hover { background: linear-gradient(135deg, rgba(124,109,250,0.30) 0%, rgba(99,102,241,0.20) 100%); border-color: rgba(124,109,250,0.55); box-shadow: 0 0 24px var(--accent-glow), 0 4px 16px rgba(0,0,0,0.3); transform: translateY(-1px); }
+  .add-btn:active { transform: translateY(0) scale(0.99); }
+  .add-btn-icon { width: 22px; height: 22px; border-radius: 6px; background: rgba(124,109,250,0.30); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 400; flex-shrink: 0; line-height: 1; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(4,6,16,0.75); backdrop-filter: blur(12px); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: rgba(12,14,24,0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 24px; padding: 32px; width: 100%; max-width: 420px; backdrop-filter: blur(40px); box-shadow: 0 32px 80px rgba(0,0,0,0.6); animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; position: relative; overflow: hidden; }
+  .modal::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent 5%, rgba(255,255,255,0.14) 50%, transparent 95%); }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 24px; color: var(--text-primary); }
+  .field-group { margin-bottom: 18px; }
+  .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+  .glass-input { width: 100%; padding: 12px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; color: var(--text-primary); font-family: 'Cairo', sans-serif; font-size: 15px; outline: none; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; backdrop-filter: blur(8px); }
+  .glass-input::placeholder { color: var(--text-muted); }
+  .glass-input:focus { border-color: rgba(124,109,250,0.50); background: rgba(124,109,250,0.07); box-shadow: 0 0 0 3px rgba(124,109,250,0.12); }
+  .grade-hint { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .btn-cancel { flex: 1; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; color: var(--text-secondary); font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-cancel:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+  .btn-submit { flex: 2; padding: 12px; background: linear-gradient(135deg, #7c6dfa 0%, #6366f1 100%); border: none; border-radius: 12px; color: #fff; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.25s; box-shadow: 0 4px 16px rgba(124,109,250,0.30); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,109,250,0.45); }
+  .btn-submit:active { transform: scale(0.98); }
+  .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+  .error-msg { font-size: 12px; color: var(--danger); margin-top: 6px; display: none; }
+  .list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; animation: fadeUp 0.7s 0.2s ease both; }
+  .list-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.06em; text-transform: uppercase; }
+  .list-count { font-size: 12px; color: var(--text-muted); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; padding: 2px 10px; }
+  .students-list { display: flex; flex-direction: column; gap: 10px; }
+  .student-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; backdrop-filter: blur(20px); transition: all 0.25s ease; position: relative; overflow: hidden; animation: cardIn 0.4s cubic-bezier(0.34,1.3,0.64,1) both; }
+  .student-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent); }
+  .student-card:hover { background: var(--glass-bg-hover); border-color: rgba(255,255,255,0.15); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+  .student-avatar { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, rgba(124,109,250,0.25), rgba(99,102,241,0.15)); border: 1px solid rgba(124,109,250,0.20); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #a89ffd; flex-shrink: 0; }
+  .student-info { flex: 1; min-width: 0; }
+  .student-name { font-size: 15px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+  .student-date { font-size: 12px; color: var(--text-muted); }
+  .student-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .grade-badge { min-width: 56px; padding: 6px 14px; border-radius: 10px; font-size: 15px; font-weight: 700; text-align: center; line-height: 1; }
+  .grade-badge.a { background: rgba(52,211,153,0.12); color: #34d399; border: 1px solid rgba(52,211,153,0.20); }
+  .grade-badge.b { background: rgba(96,165,250,0.12); color: #60a5fa; border: 1px solid rgba(96,165,250,0.20); }
+  .grade-badge.c { background: rgba(250,204,21,0.10); color: #fbbf24; border: 1px solid rgba(250,204,21,0.18); }
+  .grade-badge.d { background: rgba(248,113,113,0.10); color: #f87171; border: 1px solid rgba(248,113,113,0.18); }
+  .delete-btn { width: 32px; height: 32px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .delete-btn:hover { background: rgba(248,113,113,0.10); border-color: rgba(248,113,113,0.20); color: var(--danger); }
+  .delete-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .empty-state { text-align: center; padding: 56px 24px; background: var(--glass-bg); border: 1px dashed rgba(255,255,255,0.07); border-radius: 20px; }
+  .empty-icon { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px; background: rgba(124,109,250,0.10); border: 1px solid rgba(124,109,250,0.15); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+  .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(12,14,24,0.92); border: 1px solid rgba(52,211,153,0.25); border-radius: 12px; padding: 12px 20px; color: var(--success); font-size: 13px; font-weight: 600; backdrop-filter: blur(20px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); opacity: 0; transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1); z-index: 200; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: rgba(248,113,113,0.25); color: var(--danger); }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.92) translateY(12px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  @keyframes cardIn { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; animation: spin 0.7s linear infinite; }
+  @media (max-width: 480px) { .container { padding: 32px 16px 60px; } .stat-value { font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    
+    <h1>Student Grade Tracker</h1>
+    <p>تتبع درجات الطلاب بسهولة وأناقة</p>
+  </header>
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-value" id="stat-total">0</div><div class="stat-label">إجمالي الطلاب</div></div>
+    <div class="stat-card"><div class="stat-value accent" id="stat-avg">—</div><div class="stat-label">المعدل العام</div></div>
+    <div class="stat-card"><div class="stat-value success" id="stat-top">—</div><div class="stat-label">أعلى درجة</div></div>
+  </div>
+  <div class="add-btn-wrapper">
+    <button class="add-btn" onclick="openModal()"><span class="add-btn-icon">+</span>إضافة طالب جديد</button>
+  </div>
+  <div class="list-header">
+    <span class="list-title">قائمة الطلاب</span>
+    <span class="list-count" id="list-count">0 طالب</span>
+  </div>
+  <div class="students-list" id="students-list">
+    <div class="empty-state"><div class="empty-icon">🎓</div><h3>لا يوجد طلاب بعد</h3><p>اضغط على "إضافة طالب جديد" لتبدأ في تتبع الدرجات</p></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-title">إضافة طالب جديد</div>
+    <div class="field-group">
+      <label class="field-label" for="input-name">اسم الطالب</label>
+      <input class="glass-input" type="text" id="input-name" placeholder="مثال: أحمد محمد" maxlength="100" autocomplete="off">
+      <div class="error-msg" id="name-error">الرجاء إدخال اسم الطالب</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="input-grade">الدرجة</label>
+      <input class="glass-input" type="number" id="input-grade" placeholder="0 – 100" min="0" max="100" step="0.5">
+      <div class="grade-hint">أدخل رقم من 0 إلى 100</div>
+      <div class="error-msg" id="grade-error">الرجاء إدخال درجة صحيحة (0 – 100)</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+      <button class="btn-submit" id="btn-submit" onclick="submitStudent()">إضافة الطالب</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <span id="toast-icon">✓</span>
+  <span id="toast-text"></span>
+</div>
+
+<script>
+  const API_URL = 'http://localhost:8080';
+  let students = [];
+
+  // GET - جيب كل الطلاب
+  async function loadStudents() {
+    try {
+      const res = await fetch(`${API_URL}/getallstudent`);
+      students = await res.json();
+      renderList();
+      updateStats();
+    } catch (err) {
+      showToast('تعذر الاتصال بالسيرفر', true);
+    }
+  }
+
+  // POST - أضف طالب جديد
+  async function submitStudent() {
+    clearErrors();
+    const name = document.getElementById('input-name').value.trim();
+    const gradeRaw = document.getElementById('input-grade').value;
+    const grade = parseFloat(gradeRaw);
+
+    let valid = true;
+    if (!name) { showError('input-name', 'name-error'); valid = false; }
+    if (gradeRaw === '' || isNaN(grade) || grade < 0 || grade > 100) { showError('input-grade', 'grade-error'); valid = false; }
+    if (!valid) return;
+
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const res = await fetch(`${API_URL}/add-student`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, grade })
+      });
+      const saved = await res.json();
+      students.unshift(saved);
+      closeModal();
+      renderList();
+      updateStats();
+      showToast('تمت إضافة ' + name + ' بنجاح');
+    } catch (err) {
+      showToast('حدث خطأ أثناء الإضافة', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'إضافة الطالب';
+    }
+  }
+
+  // DELETE - احذف طالب
+  async function deleteStudent(id) {
+    const btn = document.querySelector(`[data-delete="${id}"]`);
+    if (btn) btn.disabled = true;
+
+    try {
+      await fetch(`${API_URL}/delete/${id}`, { method: 'DELETE' });
+      students = students.filter(s => s.id !== id);
+      renderList();
+      updateStats();
+      showToast('تم حذف الطالب بنجاح');
+    } catch (err) {
+      showToast('حدث خطأ أثناء الحذف', true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ===== UI Functions =====
+  function openModal() { document.getElementById('modal-overlay').classList.add('open'); document.getElementById('input-name').focus(); clearErrors(); }
+  function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); document.getElementById('input-name').value = ''; document.getElementById('input-grade').value = ''; clearErrors(); }
+  function handleOverlayClick(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+  function clearErrors() { document.getElementById('name-error').style.display = 'none'; document.getElementById('grade-error').style.display = 'none'; document.getElementById('input-name').style.borderColor = ''; document.getElementById('input-grade').style.borderColor = ''; }
+  function showError(fieldId, errorId) { document.getElementById(errorId).style.display = 'block'; document.getElementById(fieldId).style.borderColor = 'rgba(248,113,113,0.50)'; document.getElementById(fieldId).style.boxShadow = '0 0 0 3px rgba(248,113,113,0.10)'; }
+  function getGradeClass(g) { if (g >= 85) return 'a'; if (g >= 70) return 'b'; if (g >= 55) return 'c'; return 'd'; }
+  function getInitials(name) { return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+  function formatDate(d) { if (!d) return ''; return new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+  function renderList() {
+    const list = document.getElementById('students-list');
+    if (students.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎓</div><h3>لا يوجد طلاب بعد</h3><p>اضغط على "إضافة طالب جديد" لتبدأ في تتبع الدرجات</p></div>';
+      document.getElementById('list-count').textContent = '0 طالب';
+      return;
+    }
+    document.getElementById('list-count').textContent = students.length + ' طالب';
+    list.innerHTML = students.map((s, i) => `
+      <div class="student-card" style="animation-delay:${i * 0.04}s">
+        <div class="student-avatar">${getInitials(s.name)}</div>
+        <div class="student-info">
+          <div class="student-name">${s.name}</div>
+          <div class="student-date">${formatDate(s.createdAt)}</div>
+        </div>
+        <div class="student-right">
+          <div class="grade-badge ${getGradeClass(s.grade)}">${s.grade}</div>
+          <button class="delete-btn" data-delete="${s.id}" onclick="deleteStudent(${s.id})" title="حذف">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>`).join('');
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent = students.length;
+    if (students.length === 0) { document.getElementById('stat-avg').textContent = '—'; document.getElementById('stat-top').textContent = '—'; return; }
+    const grades = students.map(s => s.grade);
+    document.getElementById('stat-avg').textContent = (grades.reduce((a, b) => a + b, 0) / grades.length).toFixed(1);
+    document.getElementById('stat-top').textContent = Math.max(...grades);
+  }
+
+  let toastTimer;
+  function showToast(msg, isError = false) {
+    clearTimeout(toastTimer);
+    const t = document.getElementById('toast');
+    document.getElementById('toast-text').textContent = msg;
+    document.getElementById('toast-icon').textContent = isError ? '✕' : '✓';
+    t.className = 'toast' + (isError ? ' error' : '');
+    t.classList.add('show');
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && document.getElementById('modal-overlay').classList.contains('open')) submitStudent();
+  });
+
+  loadStudents();
+</script>
+</body>
+</html>
